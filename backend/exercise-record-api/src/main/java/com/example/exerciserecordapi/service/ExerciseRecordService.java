@@ -5,6 +5,9 @@ import com.example.exerciserecordapi.repository.ExerciseRecordRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import java.math.BigDecimal;
+import com.example.exerciserecordapi.entity.ExerciseType;
+import com.example.exerciserecordapi.repository.ExerciseTypeRepository;
 
 import java.util.List;
 
@@ -12,9 +15,14 @@ import java.util.List;
 public class ExerciseRecordService {
 
     private final ExerciseRecordRepository exerciseRecordRepository;
+    private final ExerciseTypeRepository exerciseTypeRepository;
 
-    public ExerciseRecordService(ExerciseRecordRepository exerciseRecordRepository) {
+    public ExerciseRecordService(
+            ExerciseRecordRepository exerciseRecordRepository,
+            ExerciseTypeRepository exerciseTypeRepository) {
+
         this.exerciseRecordRepository = exerciseRecordRepository;
+        this.exerciseTypeRepository = exerciseTypeRepository;
     }
 
     public List<ExerciseRecord> getAllExerciseRecords() {
@@ -30,15 +38,25 @@ public class ExerciseRecordService {
     }
 
     public ExerciseRecord createExerciseRecord(ExerciseRecord exerciseRecord) {
+
+        validateDistance(exerciseRecord);
+
+        ExerciseType exerciseType = findExerciseType(exerciseRecord);
+        exerciseRecord.setExerciseType(exerciseType);
+
         return exerciseRecordRepository.save(exerciseRecord);
     }
 
-    public ExerciseRecord updateExerciseRecord(Long id, ExerciseRecord updatedRecord) {
+    public ExerciseRecord updateExerciseRecord(
+            Long id, ExerciseRecord updatedRecord) {
 
         ExerciseRecord existingRecord = getExerciseRecordById(id);
 
+        validateDistance(updatedRecord);
+
         existingRecord.setExerciseDate(updatedRecord.getExerciseDate());
-        existingRecord.setExerciseType(updatedRecord.getExerciseType());
+        ExerciseType exerciseType = findExerciseType(updatedRecord);
+        existingRecord.setExerciseType(exerciseType);
         existingRecord.setDistance(updatedRecord.getDistance());
         existingRecord.setDuration(updatedRecord.getDuration());
         existingRecord.setCaloriesBurned(updatedRecord.getCaloriesBurned());
@@ -51,5 +69,52 @@ public class ExerciseRecordService {
         ExerciseRecord existingRecord = getExerciseRecordById(id);
 
         exerciseRecordRepository.delete(existingRecord);
+    }
+
+    private void validateDistance(ExerciseRecord record) {
+
+        Double distance = record.getDistance();
+
+        if (distance == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "距離を入力してください"
+            );
+        }
+
+        BigDecimal value = BigDecimal.valueOf(distance);
+
+        if (value.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "距離は0より大きい数値を入力してください"
+            );
+        }
+
+        if (value.stripTrailingZeros().scale() > 1) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "距離は小数点以下1桁まで入力してください"
+            );
+        }
+    }
+
+    private ExerciseType findExerciseType(ExerciseRecord record) {
+
+        if (record.getExerciseType() == null ||
+                record.getExerciseType().getTypeId() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "運動種別を選択してください"
+            );
+        }
+
+        Long typeId = record.getExerciseType().getTypeId();
+
+        return exerciseTypeRepository.findById(typeId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "指定された運動種別が見つかりません"
+                ));
     }
 }

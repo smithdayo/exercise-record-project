@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.http.ResponseEntity;
+import jakarta.validation.Valid;
 
 
 import java.util.List;
@@ -41,7 +42,7 @@ public class ExerciseRecordController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ExerciseRecord createExerciseRecord(
-            @RequestBody ExerciseRecord exerciseRecord) {
+            @Valid @RequestBody ExerciseRecord exerciseRecord) {
 
         return exerciseRecordService.createExerciseRecord(exerciseRecord);
     }
@@ -49,7 +50,7 @@ public class ExerciseRecordController {
     @PutMapping("/{id}")
     public ExerciseRecord updateExerciseRecord(
             @PathVariable Long id,
-            @RequestBody ExerciseRecord exerciseRecord) {
+            @Valid @RequestBody ExerciseRecord exerciseRecord) {
 
         return exerciseRecordService.updateExerciseRecord(id, exerciseRecord);
     }

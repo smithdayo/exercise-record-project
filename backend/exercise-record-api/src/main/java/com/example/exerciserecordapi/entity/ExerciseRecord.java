@@ -1,8 +1,11 @@
 package com.example.exerciserecordapi.entity;
 
 import jakarta.persistence.*;
-
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import java.time.LocalDate;
+import jakarta.validation.constraints.Min;
 
 @Entity
 @Table(name = "exercise_records")
@@ -13,17 +16,28 @@ public class ExerciseRecord {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long recordId;
 
+    @NotNull(message = "運動種別を選択してください")
     @ManyToOne
     @JoinColumn(name = "type_id")
     private ExerciseType exerciseType;
 
+    @NotNull(message = "運動日を入力してください")
     private LocalDate exerciseDate;
 
-    private  Double distance;
 
-    private  Integer duration;
+    @NotNull(message = "距離を入力してください")
+    @DecimalMin(value = "0.0", inclusive = false,
+            message = "距離は0より大きい数値を入力してください")
+    private Double distance;
 
-    private  Integer caloriesBurned;
+    @NotNull(message = "運動時間を入力してください")
+    @Min(value = 1, message = "運動時間は1分以上にしてください")
+    private Integer duration;
+
+
+    @NotNull(message = "消費カロリーを入力してください")
+    @Min(value = 1, message = "消費カロリーは1kcal以上にしてください")
+    private Integer caloriesBurned;
 
 
     public Long getRecordId() {

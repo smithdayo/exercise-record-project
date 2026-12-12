@@ -1,14 +1,13 @@
 package com.example.exerciserecordapi.entity;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 
 @Entity
 @Table(name = "exercise_types")
 public class ExerciseType {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long typeId;
 
     private String typeName;

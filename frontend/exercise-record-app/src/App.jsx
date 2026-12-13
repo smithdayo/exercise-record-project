@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import "./App.css";
 import RecordCreate from "./RecordCreate";
 import RecordEdit from "./RecordEdit";
+import Login from "./Login";
+import Register from "./Register";
 import gymRunningPeople from "./assets/gym_running_people.png";
 import gymAerobikePeople from "./assets/gym_aerobike_people.png";
 
@@ -14,7 +16,34 @@ function App() {
   const [isEditing, setIsEditing] = useState(false);
   const [selectedDate, setSelectedDate] = useState(null);
   const [error, setError] = useState("");
+  const [currentUser, setCurrentUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [showRegister, setShowRegister] = useState(false);
   const today = new Date();
+
+  // ログイン状態を確認する
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const response = await fetch("/api/auth/me");
+
+        if (!response.ok) {
+          setCurrentUser(null);
+          return;
+        }
+
+        const user = await response.json();
+        setCurrentUser(user);
+      } catch (error) {
+        console.error("ログイン状態の確認に失敗しました", error);
+        setCurrentUser(null);
+      } finally {
+        setAuthLoading(false);
+      }
+    };
+
+    checkAuth();
+  }, []);
 
   useEffect(() => {
     const fetchRecords = async () => {
@@ -34,7 +63,7 @@ function App() {
     };
 
     fetchRecords();
-  }, [refreshCount]);
+  }, [refreshCount, currentUser]);
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
@@ -102,6 +131,160 @@ function App() {
 
     setSelectedDate(todayString);
   };
+
+  // 新規ユーザー登録処理
+  const handleRegister = async (userId, userName, password) => {
+    try {
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          userId,
+          userName,
+          password,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("ユーザー登録に失敗しました");
+      }
+
+      alert("ユーザー登録が完了しました");
+
+      // 登録成功後、ログイン画面へ戻る
+      setShowRegister(false);
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  // ログイン処理
+  const handleLogin = async (userId, password) => {
+    try {
+      // CSRFトークンを取得
+      const csrfResponse = await fetch("/api/auth/csrf", {
+        credentials: "include",
+      });
+
+      if (!csrfResponse.ok) {
+        throw new Error("認証の準備に失敗しました");
+      }
+
+      const csrf = await csrfResponse.json();
+
+      // Spring Securityにログイン情報を送信
+      await fetch("/login", {
+        method: "POST",
+        credentials: "include",
+        redirect: "manual",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          [csrf.headerName]: csrf.token,
+        },
+        body: new URLSearchParams({
+          username: userId,
+          password: password,
+        }),
+      });
+
+      const userResponse = await fetch("/api/auth/me", {
+        credentials: "include",
+        redirect: "manual",
+      });
+
+      const contentType = userResponse.headers.get("content-type") || "";
+
+      if (!userResponse.ok || !contentType.includes("application/json")) {
+        throw new Error("ログイン状態を確認できませんでした");
+      }
+
+      const user = await userResponse.json();
+
+      if (!user.userId) {
+        throw new Error("ユーザー情報を取得できませんでした");
+      }
+
+      setCurrentUser(user);
+      setError("");
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      // CSRFトークンを取得
+      const csrfResponse = await fetch("/api/auth/csrf", {
+        credentials: "include",
+      });
+
+      if (!csrfResponse.ok) {
+        throw new Error("ログアウトの準備に失敗しました");
+      }
+
+      const csrf = await csrfResponse.json();
+
+      // Spring Securityにログアウトを送信
+      await fetch("/logout", {
+        method: "POST",
+        credentials: "include",
+        redirect: "manual",
+        headers: {
+          [csrf.headerName]: csrf.token,
+        },
+      });
+
+      // ログアウト後の認証状態を確認
+      const userResponse = await fetch("/api/auth/me", {
+        credentials: "include",
+        redirect: "manual",
+      });
+
+      if (userResponse.ok) {
+        throw new Error("ログアウトを確認できませんでした");
+      }
+
+      setCurrentUser(null);
+      setRecords([]);
+      setSelectedRecord(null);
+      setSelectedDayRecords([]);
+      setSelectedDate(null);
+      setIsEditing(false);
+      setError("");
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  // ログイン状態を確認している間
+  if (authLoading) {
+    return (
+      <div className="app">
+        <p>ログイン状態を確認しています...</p>
+      </div>
+    );
+  }
+
+  // ログインしていない場合
+  if (!currentUser) {
+    if (showRegister) {
+      return (
+        <Register
+          onRegister={handleRegister}
+          onBackToLogin={() => setShowRegister(false)}
+        />
+      );
+    }
+
+    return (
+      <Login
+        onLogin={handleLogin}
+        onRegisterClick={() => setShowRegister(true)}
+      />
+    );
+  }
 
   if (isEditing && selectedRecord) {
     return (
@@ -173,7 +356,7 @@ function App() {
             );
 
             setSelectedDayRecords(dayRecords);
-          } catch (error) {
+          } catch {
             setError(
               "削除は完了しましたが、最新の運動記録を取得できませんでした",
             );
@@ -236,8 +419,6 @@ function App() {
     );
   }
 
-  
-
   if (selectedDate) {
     return (
       <RecordCreate
@@ -254,6 +435,7 @@ function App() {
   return (
     <div className="app">
       <h1>運動記録アプリ</h1>
+
       <p className="app-description">
         ランニングとサイクリングの記録を管理します。
       </p>
@@ -317,6 +499,7 @@ function App() {
         </div>
 
         <div className="monthly-summary">
+          <p className="summary-user-name">{currentUser?.userName}さん</p>
           <h3>
             {year}年{month + 1}月の運動量
           </h3>
@@ -344,17 +527,26 @@ function App() {
         </div>
       </div>
 
-      <div className="create-button-area">
-        <button
-          type="button"
-          className="create-button"
-          onClick={handleCreateClick}
-        >
-          ＋ 記録登録
-        </button>
+      <div className="bottom-action-area">
+        <div className="create-button-area">
+          <button
+            type="button"
+            className="create-button"
+            onClick={handleCreateClick}
+          >
+            ＋ 記録登録
+          </button>
+        </div>
+
+        <div className="logout-area">
+          <button type="button" onClick={handleLogout}>
+            ログアウト
+          </button>
+        </div>
       </div>
     </div>
   );
 }
+
 
 export default App;

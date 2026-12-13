@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.http.ResponseEntity;
 import jakarta.validation.Valid;
+import org.springframework.security.core.Authentication;
 
 
 import java.util.List;
@@ -30,35 +31,60 @@ public class ExerciseRecordController {
     }
 
     @GetMapping
-    public List<ExerciseRecord> getAllExerciseRecords(){
-        return exerciseRecordService.getAllExerciseRecords();
+    public List<ExerciseRecord> getAllExerciseRecords(
+            Authentication authentication) {
+
+        return exerciseRecordService.getAllExerciseRecords(
+                authentication.getName()
+        );
     }
 
+
     @GetMapping("/{id}")
-    public ExerciseRecord getExerciseRecordById(@PathVariable Long id) {
-        return exerciseRecordService.getExerciseRecordById(id);
+    public ExerciseRecord getExerciseRecordById(
+            @PathVariable Long id,
+            Authentication authentication) {
+
+        return exerciseRecordService.getExerciseRecordById(
+                id,
+                authentication.getName()
+        );
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ExerciseRecord createExerciseRecord(
-            @Valid @RequestBody ExerciseRecord exerciseRecord) {
+            @Valid @RequestBody ExerciseRecord exerciseRecord,
+            Authentication authentication) {
 
-        return exerciseRecordService.createExerciseRecord(exerciseRecord);
+        return exerciseRecordService.createExerciseRecord(
+                exerciseRecord,
+                authentication.getName()
+        );
     }
 
     @PutMapping("/{id}")
     public ExerciseRecord updateExerciseRecord(
             @PathVariable Long id,
-            @Valid @RequestBody ExerciseRecord exerciseRecord) {
+            @Valid @RequestBody ExerciseRecord exerciseRecord,
+            Authentication authentication) {
 
-        return exerciseRecordService.updateExerciseRecord(id, exerciseRecord);
+        return exerciseRecordService.updateExerciseRecord(
+                id,
+                exerciseRecord,
+                authentication.getName()
+        );
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteExerciseRecord(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteExerciseRecord(
+            @PathVariable Long id,
+            Authentication authentication) {
 
-        exerciseRecordService.deleteExerciseRecord(id);
+        exerciseRecordService.deleteExerciseRecord(
+                id,
+                authentication.getName()
+        );
 
         return ResponseEntity.ok().build();
     }

@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Table(name = "app_users")
@@ -17,6 +18,7 @@ public class AppUser {
     @Column(nullable = false, length = 50)
     private String userName;
 
+    @JsonIgnore
     @Column(nullable = false)
     private String password;
 

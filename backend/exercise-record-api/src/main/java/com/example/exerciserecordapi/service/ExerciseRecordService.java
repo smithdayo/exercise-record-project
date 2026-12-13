@@ -8,6 +8,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import com.example.exerciserecordapi.entity.ExerciseType;
 import com.example.exerciserecordapi.repository.ExerciseTypeRepository;
+import com.example.exerciserecordapi.entity.AppUser;
+import com.example.exerciserecordapi.service.AppUserService;
 
 import java.util.List;
 
@@ -16,41 +18,52 @@ public class ExerciseRecordService {
 
     private final ExerciseRecordRepository exerciseRecordRepository;
     private final ExerciseTypeRepository exerciseTypeRepository;
+    private final AppUserService appUserService;
 
     public ExerciseRecordService(
             ExerciseRecordRepository exerciseRecordRepository,
-            ExerciseTypeRepository exerciseTypeRepository) {
+            ExerciseTypeRepository exerciseTypeRepository,
+            AppUserService appUserService) {
 
         this.exerciseRecordRepository = exerciseRecordRepository;
         this.exerciseTypeRepository = exerciseTypeRepository;
+        this.appUserService = appUserService;
     }
 
-    public List<ExerciseRecord> getAllExerciseRecords() {
-        return exerciseRecordRepository.findAll();
+
+    public List<ExerciseRecord> getAllExerciseRecords(String userId) {
+        return exerciseRecordRepository.findByAppUser_UserId(userId);
     }
 
-    public ExerciseRecord getExerciseRecordById(Long id) {
-        return exerciseRecordRepository.findById(id)
+    public ExerciseRecord getExerciseRecordById(
+            Long id, String userId) {
+
+        return exerciseRecordRepository
+                .findByRecordIdAndAppUser_UserId(id, userId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "指定された運動記録が見つかりません。"
                 ));
     }
 
-    public ExerciseRecord createExerciseRecord(ExerciseRecord exerciseRecord) {
+    public ExerciseRecord createExerciseRecord(
+            ExerciseRecord exerciseRecord, String userId) {
 
         validateDistance(exerciseRecord);
 
         ExerciseType exerciseType = findExerciseType(exerciseRecord);
         exerciseRecord.setExerciseType(exerciseType);
 
+        AppUser appUser = appUserService.getUserById(userId);
+        exerciseRecord.setAppUser(appUser);
+
         return exerciseRecordRepository.save(exerciseRecord);
     }
 
     public ExerciseRecord updateExerciseRecord(
-            Long id, ExerciseRecord updatedRecord) {
+            Long id, ExerciseRecord updatedRecord, String userId) {
 
-        ExerciseRecord existingRecord = getExerciseRecordById(id);
+        ExerciseRecord existingRecord = getExerciseRecordById(id, userId);
 
         validateDistance(updatedRecord);
 
@@ -64,9 +77,9 @@ public class ExerciseRecordService {
         return exerciseRecordRepository.save(existingRecord);
     }
 
-    public void deleteExerciseRecord(Long id) {
+    public void deleteExerciseRecord(Long id, String userId) {
 
-        ExerciseRecord existingRecord = getExerciseRecordById(id);
+        ExerciseRecord existingRecord = getExerciseRecordById(id, userId);
 
         exerciseRecordRepository.delete(existingRecord);
     }

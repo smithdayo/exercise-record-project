@@ -15,6 +15,9 @@ public class ExerciseRecord {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long recordId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private AppUser appUser;
 
     @NotNull(message = "運動種別を選択してください")
     @ManyToOne
@@ -86,5 +89,13 @@ public class ExerciseRecord {
 
     public void setDuration(Integer duration) {
         this.duration = duration;
+    }
+
+    public AppUser getAppUser() {
+        return appUser;
+    }
+
+    public void setAppUser(AppUser appUser) {
+        this.appUser = appUser;
     }
 }

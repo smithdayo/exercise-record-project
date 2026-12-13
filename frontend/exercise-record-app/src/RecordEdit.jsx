@@ -106,10 +106,24 @@ function RecordEdit({ record, onBack, onUpdated, onDeleted }) {
     };
 
     try {
+      // CSRFトークンを取得
+      const csrfResponse = await fetch("/api/auth/csrf", {
+        credentials: "include",
+      });
+
+      if (!csrfResponse.ok) {
+        throw new Error("認証の準備に失敗しました");
+      }
+
+      const csrf = await csrfResponse.json();
+
+      // 運動記録を更新
       const response = await fetch(`/api/exercise-records/${record.recordId}`, {
         method: "PUT",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
+          [csrf.headerName]: csrf.token,
         },
         body: JSON.stringify(updatedRecord),
       });
@@ -145,8 +159,24 @@ function RecordEdit({ record, onBack, onUpdated, onDeleted }) {
     setIsProcessing(true);
 
     try {
+      // CSRFトークンを取得
+      const csrfResponse = await fetch("/api/auth/csrf", {
+        credentials: "include",
+      });
+
+      if (!csrfResponse.ok) {
+        throw new Error("認証の準備に失敗しました");
+      }
+
+      const csrf = await csrfResponse.json();
+
+      // 運動記録を削除
       const response = await fetch(`/api/exercise-records/${record.recordId}`, {
         method: "DELETE",
+        credentials: "include",
+        headers: {
+          [csrf.headerName]: csrf.token,
+        },
       });
 
       if (!response.ok) {

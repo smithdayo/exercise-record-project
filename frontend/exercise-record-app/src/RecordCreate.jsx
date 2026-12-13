@@ -102,10 +102,24 @@ function RecordCreate({ initialDate, onBack, onCreated }) {
    setIsSubmitting(true);
 
    try {
+     // CSRFトークンを取得
+     const csrfResponse = await fetch("/api/auth/csrf", {
+       credentials: "include",
+     });
+
+     if (!csrfResponse.ok) {
+       throw new Error("認証の準備に失敗しました");
+     }
+
+     const csrf = await csrfResponse.json();
+
+     // 運動記録を登録
      const response = await fetch("/api/exercise-records", {
        method: "POST",
+       credentials: "include",
        headers: {
          "Content-Type": "application/json",
+         [csrf.headerName]: csrf.token,
        },
        body: JSON.stringify(newRecord),
      });

@@ -1,18 +1,36 @@
 import { useState } from "react";
 
-function Login({ onLogin, onRegisterClick }) {
+function Login({ onLogin, onRegisterClick, loginError, onClearLoginError }) {
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [userIdError, setUserIdError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
 
   const handleSubmit = (event) => {
     event.preventDefault();
 
-    // APIとの連携は次のステップで追加
-    if (!userId.trim() || !password) {
+    let hasError = false;
+
+    if (!userId.trim()) {
+      setUserIdError("ユーザーIDを入力してください");
+      hasError = true;
+    } else {
+      setUserIdError("");
+    }
+
+    if (!password) {
+      setPasswordError("パスワードを入力してください");
+      hasError = true;
+    } else {
+      setPasswordError("");
+    }
+
+    if (hasError) {
       return;
     }
 
-    onLogin?.(userId, password);
+    onLogin?.(userId.trim(), password);
   };
 
   return (
@@ -29,20 +47,59 @@ function Login({ onLogin, onRegisterClick }) {
           id="loginUserId"
           type="text"
           value={userId}
-          onChange={(e) => setUserId(e.target.value)}
+          onChange={(e) => {
+            setUserId(e.target.value);
+            setUserIdError("");
+            onClearLoginError?.();
+          }}
           autoComplete="username"
           required
         />
 
+        {userIdError && (
+          <p className="input-error" role="alert">
+            {userIdError}
+          </p>
+        )}
+
         <label htmlFor="loginPassword">パスワード</label>
-        <input
-          id="loginPassword"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-          required
-        />
+
+        <div className="password-input-wrapper">
+          <input
+            id="loginPassword"
+            type={showPassword ? "text" : "password"}
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setPasswordError("");
+              onClearLoginError?.();
+            }}
+            autoComplete="current-password"
+            spellCheck={false}
+            required
+          />
+
+          <button
+            type="button"
+            className="password-toggle"
+            onClick={() => setShowPassword(!showPassword)}
+            aria-pressed={showPassword}
+          >
+            {showPassword ? "非表示" : "表示"}
+          </button>
+        </div>
+
+        {passwordError && (
+          <p className="input-error" role="alert">
+            {passwordError}{" "}
+          </p>
+        )}
+
+        {loginError && (
+          <p className="input-error" role="alert">
+            {loginError}
+          </p>
+        )}
 
         <div className="form-buttons">
           <button type="submit">ログイン</button>

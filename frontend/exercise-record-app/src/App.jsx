@@ -16,6 +16,8 @@ function App() {
   const [isEditing, setIsEditing] = useState(false);
   const [selectedDate, setSelectedDate] = useState(null);
   const [error, setError] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [registerError, setRegisterError] = useState("");
   const [currentUser, setCurrentUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [showRegister, setShowRegister] = useState(false);
@@ -148,6 +150,14 @@ function App() {
       });
 
       if (!response.ok) {
+        if (response.status === 409) {
+          throw new Error("このユーザーIDはすでに使用されています");
+        }
+
+        if (response.status === 400) {
+          throw new Error("入力内容を確認してください");
+        }
+
         throw new Error("ユーザー登録に失敗しました");
       }
 
@@ -156,7 +166,7 @@ function App() {
       // 登録成功後、ログイン画面へ戻る
       setShowRegister(false);
     } catch (error) {
-      alert(error.message);
+      setRegisterError(error.message);
     }
   };
 
@@ -208,8 +218,14 @@ function App() {
 
       setCurrentUser(user);
       setError("");
+      setLoginError("");
     } catch (error) {
-      alert(error.message);
+      setLoginError(
+        error.message === "ログイン状態を確認できませんでした" ||
+          error.message === "ユーザー情報を取得できませんでした"
+          ? "ユーザーIDまたはパスワードが正しくありません"
+          : error.message,
+      );
     }
   };
 
@@ -273,7 +289,12 @@ function App() {
       return (
         <Register
           onRegister={handleRegister}
-          onBackToLogin={() => setShowRegister(false)}
+          registerError={registerError}
+          onClearRegisterError={() => setRegisterError("")}
+          onBackToLogin={() => {
+            setRegisterError("");
+            setShowRegister(false);
+          }}
         />
       );
     }
@@ -281,7 +302,12 @@ function App() {
     return (
       <Login
         onLogin={handleLogin}
-        onRegisterClick={() => setShowRegister(true)}
+        loginError={loginError}
+        onClearLoginError={() => setLoginError("")}
+        onRegisterClick={() => {
+          setLoginError("");
+          setShowRegister(true);
+        }}
       />
     );
   }

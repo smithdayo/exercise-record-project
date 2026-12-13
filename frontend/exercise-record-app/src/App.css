@@ -534,3 +534,49 @@ button.calendar-day:focus-visible {
   font-weight: bold;
   margin: 0 0 4px;
 }
+
+/* パスワード入力欄 */
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+/* 入力欄 */
+.password-input-wrapper input {
+  width: 100%;
+  box-sizing: border-box;
+  padding-right: 75px;
+}
+
+/* 表示・非表示ボタン */
+.password-toggle {
+  position: absolute;
+  right: 8px;
+  padding: 6px 10px;
+  background-color: #DCEEFF;
+  color: #397CA8;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.password-toggle:hover {
+  background-color: #B8DFFF;
+}
+
+.password-toggle:focus-visible {
+  outline: 2px solid #397CA8;
+  outline-offset: 2px;
+}
+
+/* ログイン・新規ユーザー登録画面のエラー */
+.login-form .input-error {
+  color: #C0392B;
+  font-size: 13px;
+  font-weight: bold;
+  margin: 0 0 8px;
+  text-align: left;
+}

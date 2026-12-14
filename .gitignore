@@ -1,0 +1,20 @@
+# macOS
+.DS_Store
+
+# H2 Database
+**/data/*.mv.db
+**/data/*.trace.db
+
+# Test settings
+**/application-test.properties
+
+# Temporary files
+image.png
+
+# Build files
+**/node_modules/
+**/dist/
+**/target/
+
+# IDE settings
+.idea/

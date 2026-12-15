@@ -27,14 +27,25 @@ function App() {
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        const response = await fetch("/api/auth/me");
+        const response = await fetch("/api/auth/me", {
+          credentials: "include",
+          redirect: "manual",
+        });
 
-        if (!response.ok) {
+        const contentType = response.headers.get("content-type") || "";
+
+        if (!response.ok || !contentType.includes("application/json")) {
           setCurrentUser(null);
           return;
         }
 
         const user = await response.json();
+
+        if (!user.userId) {
+          setCurrentUser(null);
+          return;
+        }
+
         setCurrentUser(user);
       } catch (error) {
         console.error("ログイン状態の確認に失敗しました", error);
@@ -48,15 +59,30 @@ function App() {
   }, []);
 
   useEffect(() => {
+    // ログインしていない場合は運動記録を取得しない
+    if (!currentUser) {
+      return;
+    }
+
     const fetchRecords = async () => {
       try {
-        const response = await fetch("/api/exercise-records");
+        const response = await fetch("/api/exercise-records", {
+          credentials: "include",
+          redirect: "manual",
+        });
 
         if (!response.ok) {
           throw new Error("運動記録の取得に失敗しました");
         }
 
+        const contentType = response.headers.get("content-type") || "";
+
+        if (!contentType.includes("application/json")) {
+          throw new Error("運動記録のデータ形式が正しくありません");
+        }
+
         const data = await response.json();
+
         setRecords(data);
         setError("");
       } catch (err) {
